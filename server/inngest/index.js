@@ -1,5 +1,5 @@
 import { Inngest } from "inngest";
-import User from "../models/User";
+import User from "../models/User.js";
 
 // Create a client to send and receive events
 export const inngest = new Inngest({ id: "pingupshivam" });
@@ -47,7 +47,7 @@ const syncUserDeletion = inngest.createFunction(
     {event: 'clerk/user.delete'},
     async({event})=>{
         const {id} = event.data
-        await findByIdAndDelete(id)
+        await User.findByIdAndDelete(id)
     }
 )
 
