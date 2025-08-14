@@ -3,6 +3,8 @@ import imagekit from "../configs/imageKit.js"
 import User from "../models/User.js"
 import fs from 'fs'
 import Connection from "../models/Connection.js"
+import Post from "../models/Post.js"
+import { inngest } from "../inngest/index.js"
 
 export const getUserData = async (req, res) => {
     try{
@@ -190,10 +192,16 @@ export const sendConnectionRequest = async (req, res) => {
         })
 
         if(!connection){
-            await Connection.create({
+            const newConnection = await Connection.create({
                 from_user_id: userId,
                 to_user_id:id
             })
+
+            await inngest.send({
+                name: 'app/connection-request',
+                data: {connectionId: newConnection._id}
+            })
+
             return res.json({success:true, message:'Connection request sent successfully.'})
         }else if(connection && connection.status === 'accepted'){
             return res.json({success:false, message:'You are already connected to this user.'})
@@ -246,6 +254,22 @@ export const acceptConnectionRequest = async (req, res) => {
 
         res.json({success:true, message:'Connection added successfully'})
 
+    } catch (error) {
+        console.log(err)
+        res.json({ success:false, message: err.message })
+    }
+}
+
+//Get user profiles
+export const getUserProfile = async (req, res) => {
+    try {
+        const {profileId} = req.body
+        const profile = await User.findById(profileId);
+        if(!profile){
+            return res.json({success:false, message:'User not found.'})
+        }
+        const posts = await Post.find({user:profileId}).populate('user')
+        res.json({success:true, posts})
     } catch (error) {
         console.log(err)
         res.json({ success:false, message: err.message })

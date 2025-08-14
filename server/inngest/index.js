@@ -3,6 +3,7 @@ import User from "../models/User.js";
 import { clerkClient, requireAuth, getAuth } from '@clerk/express'
 import Connection from "../models/Connection.js";
 import sendEmail from "../configs/nodemailer.js";
+import Story from "../models/Story.js";
 
 // Create a client to send and receive events
 export const inngest = new Inngest({ id: "pingupshivam" });
@@ -102,7 +103,59 @@ const sendConnectionRequestReminder = inngest.createFunction(
     }
 )
 
+//Delete story after 24 hours
+const deleteStory = inngest.createFunction(
+    {id: 'story-delete'},
+    {event: 'app/story.delete'},
+    async ({event, step}) => {
+        const {storyId} = event.data;
+                const in24hrs = new Date(Date.now() + 24*60*60*1000)
+        await step.sleepUntil('wait-for-24-hours', in24hrs);
+        await step.run('delete-story', async()=>{ 
+            await Story.findByIdAndDelete(storyId)
+            return {message:"Story deleted."}
+        })
+    }
+)
+
+const sendNotificationofUnseenMessages = ingest.createFunction(
+    {id: 'send-unseen-messages-notification'},
+    {schedule: "TZ=America/New_York 0 9 * * *"}, // every day 9 AM
+    async ({step}) => {
+        const messages = await Message.find({seen: false}).populate('to_user_id');
+        const unseenCount = {}
+
+        messages.map((message) => {
+            unseenCount[message.to_user_id._id] = (unseenCount[message.to_user_id._id] || 0) + 1;
+        })
+
+        for (const key in unseenCount) {
+            const user = await User.findById(key);
+            const subject = `📬You have ${unseenCount[key]} unseen messages.`
+            
+            const body = `
+            <div style="font-family: Arial, sans-serif; padding: 20px;">
+                <h2>Hi ${user.full_name},</h2>
+                <p>You have ${unseenCount[key]} unseen messages</p>
+                <p>Click <a href="${process.env.FRONTEND_URL}/messages" style="color: #1b9981;">here</a> to view them</p>
+                <br/>
+                <p>Thanks,<br/>PingUp - Stay Connected</p>
+            </div>
+            `;
+
+            await sendEmail({
+                to: user.email,
+                subject,
+                body
+            })
+        }
+
+        return {message: 'Notification sent.'}
+    }
+);
+
+
 // Create an empty array where we'll export future Inngest functions
 export const functions = [
-    syncUserCreation, syncUserUpdation, syncUserDeletion, sendConnectionRequestReminder
+    syncUserCreation, syncUserUpdation, syncUserDeletion, sendConnectionRequestReminder, deleteStory, sendNotificationofUnseenMessages
 ];
