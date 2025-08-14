@@ -228,8 +228,8 @@ export const getUserConnections = async (req, res) => {
         const pendingConnections = (await Connection.find({to_user_id: userId, status:'pending'}).populate('from_user_id')).map(connection=>connection.from_user_id)
         res.json({success:true, connections, followers, following, pendingConnections})
     } catch (error) {
-        console.log(err)
-        res.json({ success:false, message: err.message })
+        console.log(error)
+        res.json({ success:false, message: error.message })
     }
 }
 
@@ -269,9 +269,9 @@ export const getUserProfile = async (req, res) => {
             return res.json({success:false, message:'User not found.'})
         }
         const posts = await Post.find({user:profileId}).populate('user')
-        res.json({success:true, posts})
+        res.json({success:true, profile, posts})
     } catch (error) {
-        console.log(err)
-        res.json({ success:false, message: err.message })
+        console.log(error)
+        res.json({ success:false, message: error.message })
     }
 }

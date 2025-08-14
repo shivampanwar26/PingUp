@@ -6,7 +6,7 @@ import { protect } from "../middleware/auth.js";
 const messageRouter = express.Router();
 
 messageRouter.get('/:userId', sseController)
-messageRouter.get('/send', upload.single('image'), protect, sendMessage);
+messageRouter.post('/send', upload.single('image'), protect, sendMessage);
 messageRouter.post('/get', protect, getChatMessages)
 
 export default messageRouter

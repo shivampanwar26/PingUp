@@ -69,8 +69,8 @@ export const sendMessage = async (req, res) => {
             connections[to_user_id].write(`data: ${JSON.stringify(messageWithUserData)}\n\n`)
         }
     } catch (error) {
-        console.log(err)
-        res.json({ success:false, message: err.message })
+        console.log(error)
+        res.json({ success:false, message: error.message })
     }
 }
 
@@ -85,7 +85,7 @@ export const getChatMessages = async (req, res) => {
                 {from_user_id: userId, to_user_id},
                 {from_user_id: to_user_id, to_user_id: userId},
             ]
-        }).sort({created_at: -1})
+        }).sort({createdAt: -1})
         // mark messages as seen
         await Message.updateMany({from_user_id: to_user_id, to_user_id: userId}, {seen: true})
 
