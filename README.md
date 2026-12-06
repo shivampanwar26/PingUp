@@ -151,6 +151,3 @@ Both `client` and `server` include Vercel configuration files. Deploy them as se
 - Add the deployed client URL to Clerk's allowed origins and the server's CORS configuration as needed.
 - Configure your production webhook and Inngest event endpoints.
 
-## License
-
-This project is currently unlicensed. Add a license file before distributing or reusing it publicly.
